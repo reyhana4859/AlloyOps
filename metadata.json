@@ -1,0 +1,6 @@
+{
+  "name": "SSBS Production Hub",
+  "description": "Desktop factory production management, daily reporting, project tracking, workforce timesheets, steel engineering calculator, and machine fault monitoring for Starlit Steel Building Solutions (SSBS).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

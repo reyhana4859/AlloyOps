@@ -1,0 +1,242 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core security helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) || ((data[field] is int || data[field] is float) && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isValidDepartment(dept) {
+      return dept in ['purlin', 'cnc', 'ptw', 'fitup', 'welding', 'cleaning', 'lathe', 'patta', 'drilling', 'maintenance', 'site'];
+    }
+
+    // Entity validators (strict key allowlists, bounds, and identity checks)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'department', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.role in ['Supervisor', 'Production Manager']
+        && isValidOptionalString(data, 'department', 80)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProductionLog(data) {
+      return data.keys().hasAll(['ownerId', 'date', 'dayName', 'shift', 'department', 'workerName', 'project', 'hours', 'remarks', 'isNoWork', 'hasFault', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'dayName', 'shift', 'department', 'subType',
+          'workerName', 'description', 'drawingNo', 'partMarkNo', 'plateSize',
+          'pageNo', 'siteName', 'project', 'shiftTiming', 'runningTime',
+          'qty', 'weightKg', 'groupWeightKg', 'rmt',
+          'lengthMm', 'widthMm', 'thickMm', 'plateNos', 'plateWeightKg', 'jobWeightKg',
+          'holesPerPlate', 'holesQty', 'hours', 'remarks', 'isNoWork', 'hasFault',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.dayName is string && data.dayName.size() <= 20
+        && data.shift in ['DAY', 'NIGHT', 'AFTER_6PM', 'SHIFT_DUTY']
+        && isValidDepartment(data.department)
+        && isValidOptionalString(data, 'subType', 40)
+        && data.workerName is string && data.workerName.size() <= 120
+        && isValidOptionalString(data, 'description', 240)
+        && isValidOptionalString(data, 'drawingNo', 120)
+        && isValidOptionalString(data, 'partMarkNo', 120)
+        && isValidOptionalString(data, 'plateSize', 80)
+        && isValidOptionalString(data, 'pageNo', 60)
+        && isValidOptionalString(data, 'siteName', 120)
+        && data.project is string && data.project.size() <= 80
+        && isValidOptionalString(data, 'shiftTiming', 60)
+        && isValidOptionalString(data, 'runningTime', 60)
+        && isValidOptionalNumber(data, 'qty', 0, 1000000)
+        && isValidOptionalNumber(data, 'weightKg', 0, 10000000)
+        && isValidOptionalNumber(data, 'groupWeightKg', 0, 10000000)
+        && isValidOptionalNumber(data, 'rmt', 0, 1000000)
+        && isValidOptionalNumber(data, 'lengthMm', 0, 100000)
+        && isValidOptionalNumber(data, 'widthMm', 0, 50000)
+        && isValidOptionalNumber(data, 'thickMm', 0, 1000)
+        && isValidOptionalNumber(data, 'plateNos', 0, 10000)
+        && isValidOptionalNumber(data, 'plateWeightKg', 0, 10000000)
+        && isValidOptionalNumber(data, 'jobWeightKg', 0, 10000000)
+        && isValidOptionalNumber(data, 'holesPerPlate', 0, 10000)
+        && isValidOptionalNumber(data, 'holesQty', 0, 1000000)
+        && (data.hours is int || data.hours is float) && data.hours >= 0 && data.hours <= 24
+        && data.remarks is string && data.remarks.size() <= 400
+        && data.isNoWork is bool
+        && data.hasFault is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['ownerId', 'code', 'name', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'code', 'name', 'clientName', 'location',
+          'targetWeightMt', 'deliveryDate', 'status', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 40
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && isValidOptionalString(data, 'clientName', 140)
+        && isValidOptionalString(data, 'location', 140)
+        && isValidOptionalNumber(data, 'targetWeightMt', 0, 100000)
+        && isValidOptionalString(data, 'deliveryDate', 20)
+        && data.status in ['Active', 'Fabrication', 'Dispatch', 'Completed']
+        && isValidOptionalString(data, 'notes', 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFaultLog(data) {
+      return data.keys().hasAll(['ownerId', 'date', 'department', 'machineName', 'issueTitle', 'downtimeMinutes', 'severity', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'department', 'machineName', 'issueTitle',
+          'downtimeMinutes', 'severity', 'status', 'assignedTo', 'resolution',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && isValidDepartment(data.department)
+        && data.machineName is string && data.machineName.size() >= 1 && data.machineName.size() <= 100
+        && data.issueTitle is string && data.issueTitle.size() >= 1 && data.issueTitle.size() <= 200
+        && (data.downtimeMinutes is int || data.downtimeMinutes is float) && data.downtimeMinutes >= 0 && data.downtimeMinutes <= 10080
+        && data.severity in ['Low', 'Medium', 'High', 'Critical']
+        && data.status in ['Open', 'Investigating', 'Resolved']
+        && isValidOptionalString(data, 'assignedTo', 100)
+        && isValidOptionalString(data, 'resolution', 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Users collection (private owner-only PII protection)
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'department', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Production logs (all 11 SSBS departments)
+    match /productionLogs/{logId} {
+      allow get: if isVerifiedUser() && isValidId(logId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidProductionLog(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidProductionLog(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'date', 'dayName', 'shift', 'department', 'subType',
+          'workerName', 'description', 'drawingNo', 'partMarkNo', 'plateSize',
+          'pageNo', 'siteName', 'project', 'shiftTiming', 'runningTime',
+          'qty', 'weightKg', 'groupWeightKg', 'rmt',
+          'lengthMm', 'widthMm', 'thickMm', 'plateNos', 'plateWeightKg', 'jobWeightKg',
+          'holesPerPlate', 'holesQty', 'hours', 'remarks', 'isNoWork', 'hasFault',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(logId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Projects directory
+    match /projects/{projectId} {
+      allow get: if isVerifiedUser() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'code', 'name', 'clientName', 'location',
+          'targetWeightMt', 'deliveryDate', 'status', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Machine fault & downtime logs
+    match /faultLogs/{faultId} {
+      allow get: if isVerifiedUser() && isValidId(faultId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(faultId)
+        && isValidFaultLog(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(faultId)
+        && isValidFaultLog(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status != 'Resolved'
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'date', 'department', 'machineName', 'issueTitle',
+          'downtimeMinutes', 'severity', 'status', 'assignedTo', 'resolution', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(faultId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

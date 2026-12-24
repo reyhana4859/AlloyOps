@@ -1,0 +1,299 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated SSBS supervisor or manager profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Supervisor", "Production Manager", "Admin"]
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "ProductionLog": {
+      "title": "ProductionLog",
+      "description": "Daily factory production log entry across any of the 11 SSBS departments.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dayName": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "shift": {
+          "type": "string",
+          "enum": ["DAY", "NIGHT", "AFTER_6PM", "SHIFT_DUTY"]
+        },
+        "department": {
+          "type": "string",
+          "enum": ["purlin", "cnc", "ptw", "fitup", "welding", "cleaning", "lathe", "patta", "drilling", "maintenance", "site"]
+        },
+        "subType": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "workerName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "drawingNo": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "partMarkNo": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "plateSize": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "pageNo": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "siteName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "project": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "shiftTiming": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "runningTime": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "qty": {
+          "type": "number"
+        },
+        "weightKg": {
+          "type": "number"
+        },
+        "groupWeightKg": {
+          "type": "number"
+        },
+        "rmt": {
+          "type": "number"
+        },
+        "lengthMm": {
+          "type": "number"
+        },
+        "widthMm": {
+          "type": "number"
+        },
+        "thickMm": {
+          "type": "number"
+        },
+        "plateNos": {
+          "type": "number"
+        },
+        "plateWeightKg": {
+          "type": "number"
+        },
+        "jobWeightKg": {
+          "type": "number"
+        },
+        "holesPerPlate": {
+          "type": "number"
+        },
+        "holesQty": {
+          "type": "number"
+        },
+        "hours": {
+          "type": "number"
+        },
+        "remarks": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "isNoWork": {
+          "type": "boolean"
+        },
+        "hasFault": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "date", "dayName", "shift", "department", "workerName", "project", "hours", "remarks", "isNoWork", "hasFault", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Steel building fabrication project record.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "clientName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "targetWeightMt": {
+          "type": "number"
+        },
+        "deliveryDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Active", "Fabrication", "Dispatch", "Completed"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "code", "name", "status", "createdAt", "updatedAt"]
+    },
+    "FaultLog": {
+      "title": "FaultLog",
+      "description": "Machine breakdown, power cut, or maintenance incident record.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "department": {
+          "type": "string",
+          "enum": ["purlin", "cnc", "ptw", "fitup", "welding", "cleaning", "lathe", "patta", "drilling", "maintenance", "site"]
+        },
+        "machineName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "issueTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "downtimeMinutes": {
+          "type": "number"
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Critical"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Open", "Investigating", "Resolved"]
+        },
+        "assignedTo": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "resolution": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "date", "department", "machineName", "issueTitle", "downtimeMinutes", "severity", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private owner-only profile document for authenticated SSBS users."
+    },
+    "/productionLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ProductionLog" },
+      "description": "Daily factory production entries across all 11 SSBS departments scoped by ownerId."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Master steel building project records scoped by ownerId."
+    },
+    "/faultLogs/{faultId}": {
+      "schema": { "$ref": "#/entities/FaultLog" },
+      "description": "Machine fault, downtime, and maintenance log entries scoped by ownerId."
+    }
+  }
+}
